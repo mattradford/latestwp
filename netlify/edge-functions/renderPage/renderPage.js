@@ -1,4 +1,5 @@
 import { fetchWordPressVersion } from "../lib/wpVersion.js";
+import { escapeHtml, fetchReleaseCover } from "../lib/releaseCover.js";
 
 // Runs before the static index.html is served and writes the version into it,
 // so the browser gets finished HTML with no client-side fetch.
@@ -16,8 +17,19 @@ export default async (request, context) => {
     ver = "not found";
   }
 
+  let cover = null;
+  if (ver !== "not found") {
+    try {
+      cover = await fetchReleaseCover(ver);
+    } catch (error) {
+      console.error("Cover art lookup failed:", error);
+    }
+  }
+
   const safe = ver.replace(/[^0-9A-Za-z.\- ]/g, "");
-  const html = (await page.text()).replaceAll("{{version}}", safe);
+  const html = (await page.text())
+    .replaceAll("{{version}}", safe)
+    .replace("{{cover}}", coverHtml(cover));
 
   const headers = new Headers(page.headers);
   headers.delete("content-length");
@@ -38,3 +50,14 @@ export const config = {
   path: ["/", "/index.html"],
   cache: "manual",
 };
+
+function coverHtml(cover) {
+  if (!cover) return "";
+  const name = cover.name ? escapeHtml(cover.name) : null;
+  const alt = `Cover art for WordPress ${cover.major}${name ? ` “${name}”` : ""}`;
+  const img = `<img class="cover-art" src="${escapeHtml(cover.image)}" srcset="${escapeHtml(cover.image)} 1x, ${escapeHtml(cover.image2x)} 2x" width="300" height="300" alt="${alt}">`;
+  const caption = name
+    ? `<figcaption>${cover.url ? `<a href="${escapeHtml(cover.url)}">${name}</a>` : name}</figcaption>`
+    : "";
+  return `<figure class="cover">${img}${caption}</figure>`;
+}
