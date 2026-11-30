@@ -1,13 +1,6 @@
+import { fetchWordPressVersion } from "../lib/wpVersion.js";
+
 export default async (request) => {
-  async function fetchWordPressVersion() {
-    const response = await fetch("https://api.wordpress.org/core/stable-check/1.0/");
-    if (!response.ok) throw new Error("Failed to fetch WordPress versions.");
-
-    const versions = await response.json();
-    const match = JSON.stringify(versions).match(/"([^"]+)":"latest"/);
-
-    return match ? match[1] : "not found";
-}
 
 try {
   const ver = await fetchWordPressVersion();
